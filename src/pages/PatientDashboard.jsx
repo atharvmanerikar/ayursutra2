@@ -4,6 +4,8 @@ import AppContext from '../context/AppContext';
 import DoctorCard from '../components/DoctorCard';
 import MedicalHistory from '../components/MedicalHistory';
 import feather from 'feather-icons';
+import styled from 'styled-components';
+import { Calendar, MapPin, Search as SearchIcon, ChevronDown } from 'react-feather';
 
 // Add some CSS for the dashboard
 const styles = `
@@ -11,9 +13,86 @@ const styles = `
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
-    padding: 2rem 0;
+    padding: 2rem 5%;
     position: relative;
     z-index: 1;
+  }
+  
+  .search-section {
+    grid-column: 1 / -1;
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    margin-bottom: 2rem;
+  }
+  
+  .search-title {
+    font-size: 1.5rem;
+    margin-bottom: 1.5rem;
+    color: #333;
+  }
+  
+  .search-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 1rem;
+  }
+  
+  .search-field {
+    position: relative;
+  }
+  
+  .search-field input, 
+  .search-field select {
+    width: 100%;
+    padding: 0.8rem 1rem 0.8rem 3rem;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  
+  .search-field svg {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #666;
+  }
+  
+  .search-button {
+    background: #4CAF50;
+    color: white;
+    border: none;
+    padding: 0 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: all 0.3s;
+    height: 100%;
+    min-height: 48px;
+  }
+  
+  .search-button:hover {
+    background: #43a047;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  }
+  
+  .no-results {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 2rem;
+    color: #666;
+    font-size: 1.1rem;
+  }
+  
+  .no-results p {
+    margin-bottom: 1rem;
   }
   
   @media (max-width: 1024px) {
@@ -363,20 +442,61 @@ export default function PatientDashboard() {
             font-weight: 600;
           }
           
-          .tab-content {
-            margin-top: 2rem;
           }
           
           ${styles}
-        `}
-      </style>
-      
-      <div className="dashboard-container">
-        <div className="dashboard-header">
-          <div className="welcome-message">
-            <h1>Welcome back, {currentUser?.name || 'Patient'}</h1>
-            <p>Manage your health journey with AyurSutra</p>
+        </style>
+        <div className="dashboard-container">
+          <div className="search-section">
+            <h2 className="search-title">Find & Book Appointment</h2>
+            <form className="search-form" onSubmit={handleSearchSubmit}>
+              <div className="search-field">
+                <SearchIcon size={20} />
+                <input 
+                  type="text" 
+                  name="query"
+                  value={searchFilters.query}
+                  onChange={handleSearchChange}
+                  placeholder="Search by doctor, specialty, or condition" 
+                />
+              </div>
+              
+              <div className="search-field">
+                <MapPin size={20} />
+                <select 
+                  name="location"
+                  value={searchFilters.location}
+                  onChange={handleSearchChange}
+                >
+                  <option value="">All Locations</option>
+                  <option value="delhi">Delhi</option>
+                  <option value="mumbai">Mumbai</option>
+                  <option value="bangalore">Bangalore</option>
+                </select>
+                <ChevronDown size={16} style={{left: 'auto', right: '1rem'}} />
+              </div>
+              
+              <div className="search-field">
+                <Calendar size={20} />
+                <input 
+                  type="date" 
+                  name="date"
+                  value={searchFilters.date}
+                  onChange={handleSearchChange}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              
+              <button type="submit" className="search-button">
+                <SearchIcon size={20} />
+                Search
+              </button>
+            </form>
           </div>
+          <div className="dashboard-header">
+            <div className="welcome-message">
+              <h1>Welcome back, {currentUser?.name || 'Patient'}</h1>
+              <p>Manage your health journey with AyurSutra</p>
         </div>
 
         <div className="dashboard-content">

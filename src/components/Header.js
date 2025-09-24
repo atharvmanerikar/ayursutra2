@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import styled from 'styled-components';
 import { Sun, Moon, Info } from 'react-feather';
+import InfoModal from './InfoModal';
 import LoginModal from './LoginModal';
 import RegisterModal from './RegisterModal';
 
@@ -30,28 +31,27 @@ const Logo = styled.div`
   text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
 `;
 
-const NavLinks = styled.ul`
-  display: flex;
-  list-style: none;
-  gap: 2rem;
-
-  @media (max-width: 768px) {
-    display: none;
-  }
-`;
-
-const NavLink = styled.a`
+const InfoButton = styled.button`
+  background: none;
+  border: none;
   color: ${props => props.theme.colors.surfaceElevated};
-  text-decoration: none;
-  font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: all 0.3s ease;
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
-
+  
   &:hover {
     color: ${props => props.theme.colors.accentGold};
     background: rgba(255, 255, 255, 0.1);
-    transform: translateY(-2px);
+    transform: scale(1.1);
+  }
+  
+  svg {
+    width: 24px;
+    height: 24px;
   }
 `;
 
@@ -78,26 +78,6 @@ const ThemeToggle = styled.button`
     background: ${props => props.theme.colors.accentGold};
     color: ${props => props.theme.colors.background};
     transform: rotate(180deg);
-  }
-`;
-
-const InfoButton = styled.button`
-  background: transparent;
-  border: none;
-  color: ${props => props.theme.colors.surfaceElevated};
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px;
-  margin-left: 1rem;
-  border-radius: 50%;
-  transition: all 0.3s ease;
-  
-  &:hover {
-    background: rgba(255, 255, 255, 0.2);
-    color: ${props => props.theme.colors.accentGold};
-    transform: scale(1.1);
   }
 `;
 
@@ -160,6 +140,7 @@ const UserInfo = styled.div`
 const Header = ({ user, onLogin, onLogout, toggleTheme, isDarkMode }) => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
 
   const handleLoginSuccess = (userData) => {
     onLogin(userData);
@@ -175,13 +156,13 @@ const Header = ({ user, onLogin, onLogout, toggleTheme, isDarkMode }) => {
     <HeaderContainer>
       <Nav>
         <Logo>AyurSutra</Logo>
-        <InfoButton onClick={() => alert('AyurSutra - Your Ayurvedic Health Companion\n\nManage your wellness journey with our comprehensive platform.')}>
-          <Info size={20} />
-        </InfoButton>
         <NavControls>
           <ThemeToggle onClick={toggleTheme} aria-label="Toggle theme">
             {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
           </ThemeToggle>
+          <InfoButton onClick={() => setShowInfoModal(true)} aria-label="Information">
+            <Info />
+          </InfoButton>
           {user ? (
             <AuthButtons>
               <UserInfo>Welcome, {user.name}</UserInfo>
@@ -218,6 +199,11 @@ const Header = ({ user, onLogin, onLogout, toggleTheme, isDarkMode }) => {
           setShowRegisterModal(false);
           setShowLoginModal(true);
         }}
+      />
+      
+      <InfoModal 
+        isOpen={showInfoModal} 
+        onClose={() => setShowInfoModal(false)} 
       />
     </HeaderContainer>
   );
