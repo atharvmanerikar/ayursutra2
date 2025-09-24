@@ -1,25 +1,84 @@
-import React, { useContext, useMemo, useState, useEffect, useRef } from 'react';
+import React, { useContext, useMemo, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppContext from '../context/AppContext';
 import DoctorCard from '../components/DoctorCard';
 import MedicalHistory from '../components/MedicalHistory';
-import feather from 'feather-icons';
-import styled from 'styled-components';
-import { Calendar, MapPin, Search as SearchIcon, ChevronDown } from 'react-feather';
+import { 
+  Calendar, 
+  MapPin, 
+  Search as SearchIcon, 
+  ChevronDown, 
+  FileText, 
+  Download, 
+  CheckCircle, 
+  Clock 
+} from 'react-feather';
 
-// Add some CSS for the dashboard
 const styles = `
   .dashboard-container {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 2rem;
     padding: 2rem 5%;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  
+  .summary-card {
+    background: var(--surface-elevated, #ffffff);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
     position: relative;
-    z-index: 1;
+  }
+  
+  .summary-card.primary { border-left: 4px solid var(--primary, #4CAF50); }
+  .summary-card.success { border-left: 4px solid var(--success, #28a745); }
+  .summary-card.warning { border-left: 4px solid var(--warning, #ffc107); }
+  
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+  }
+  
+  .card-icon.primary { background: var(--primary, #4CAF50); }
+  .card-icon.success { background: var(--success, #28a745); }
+  .card-icon.warning { background: var(--warning, #ffc107); }
+  
+  .card-value {
+    fontSize: 1.75rem;
+    fontWeight: 700;
+    color: var(--text-primary, #333);
+  }
+  
+  .card-subtitle {
+    fontSize: 0.875rem;
+    color: var(--text-secondary, #666);
   }
   
   .search-section {
-    grid-column: 1 / -1;
     background: white;
     border-radius: 12px;
     padding: 2rem;
@@ -50,6 +109,7 @@ const styles = `
     border: 1px solid #ddd;
     border-radius: 8px;
     font-size: 1rem;
+    box-sizing: border-box;
   }
   
   .search-field svg {
@@ -58,6 +118,7 @@ const styles = `
     top: 50%;
     transform: translateY(-50%);
     color: #666;
+    z-index: 1;
   }
   
   .search-button {
@@ -83,31 +144,12 @@ const styles = `
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   }
   
-  .no-results {
-    grid-column: 1 / -1;
-    text-align: center;
-    padding: 2rem;
-    color: #666;
-    font-size: 1.1rem;
-  }
-  
-  .no-results p {
-    margin-bottom: 1rem;
-  }
-  
-  @media (max-width: 1024px) {
-    .dashboard-container {
-      grid-template-columns: 1fr;
-    }
-  }
-  
   .dashboard-section {
-    background: var(--surface-elevated);
+    background: var(--surface-elevated, #ffffff);
     border-radius: 16px;
     padding: 2rem;
-    box-shadow: var(--shadow);
-    border: 1px solid var(--border);
-    margin-bottom: 2rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border, #e0e0e0);
   }
   
   .dashboard-header {
@@ -116,86 +158,44 @@ const styles = `
     align-items: center;
     margin-bottom: 2rem;
     padding-bottom: 1.5rem;
-    border-bottom: 2px solid var(--border);
+    border-bottom: 2px solid var(--border, #e0e0e0);
   }
   
   .welcome-message h1 {
     margin: 0;
-    color: var(--text-primary);
+    color: var(--text-primary, #333);
   }
   
   .welcome-message p {
     margin: 0.5rem 0 0;
-    color: var(--text-secondary);
-  }
-  
-  .doctors-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    gap: 1.5rem;
-    margin-top: 1.5rem;
-  }
-  
-  .doctor-card {
-    background: var(--surface);
-    border-radius: 12px;
-    padding: 1.5rem;
-    box-shadow: var(--shadow);
-    transition: all 0.3s ease;
-    border: 1px solid var(--border);
-  }
-  
-  .doctor-card:hover {
-    transform: translateY(-5px);
-    box-shadow: var(--shadow-lg);
-  }
-  
-  .section-title {
-    font-size: 1.5rem;
-    margin-bottom: 1.5rem;
-    color: var(--text-primary);
-    position: relative;
-    padding-bottom: 0.75rem;
-  }
-  
-  .section-title::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 60px;
-    height: 4px;
-    background: var(--gradient-primary);
-    border-radius: 2px;
+    color: var(--text-secondary, #666);
   }
   
   .tabs {
     display: flex;
-    border-bottom: 2px solid var(--border);
+    border-bottom: 2px solid var(--border, #e0e0e0);
     margin-bottom: 1.5rem;
   }
   
-  .tab {
+  .tab-btn {
     padding: 0.75rem 1.5rem;
+    border: none;
+    background: none;
     cursor: pointer;
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-size: 1rem;
+    color: var(--text-secondary, #666);
     border-bottom: 3px solid transparent;
-    margin-bottom: -2px;
     transition: all 0.2s ease;
+    font-weight: 500;
   }
   
-  .tab.active {
-    color: var(--primary-green);
-    border-bottom-color: var(--primary-green);
+  .tab-btn.active {
+    color: var(--primary, #4CAF50);
+    border-bottom-color: var(--primary, #4CAF50);
+    font-weight: 600;
   }
   
   .tab-content {
-    display: none;
-  }
-  
-  .tab-content.active {
-    display: block;
     animation: fadeIn 0.3s ease;
   }
   
@@ -204,25 +204,207 @@ const styles = `
     to { opacity: 1; transform: translateY(0); }
   }
   
-  .suggested-doctors {
+  .appointments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  
+  .appointment-card {
+    background: var(--surface-elevated, #ffffff);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    border-left: 4px solid var(--primary, #4CAF50);
+    transition: all 0.2s ease;
+  }
+  
+  .appointment-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  }
+  
+  .appointment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.75rem;
+  }
+  
+  .appointment-title {
+    margin: 0;
+    color: var(--text-primary, #333);
+    font-size: 1.1rem;
+  }
+  
+  .appointment-status {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  
+  .status-accepted { background: var(--success-10, #e8f5e8); color: var(--success, #28a745); }
+  .status-pending { background: var(--warning-10, #fff3cd); color: var(--warning, #856404); }
+  .status-completed { background: var(--success-10, #e8f5e8); color: var(--success, #28a745); }
+  
+  .appointment-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+    color: var(--text-secondary, #666);
+    font-size: 0.9rem;
+  }
+  
+  .appointment-footer {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border, #e0e0e0);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .doctor-name {
+    font-size: 0.875rem;
+    color: var(--text-secondary, #666);
+  }
+  
+  .view-details-btn {
+    background: transparent;
+    border: 1px solid var(--primary, #4CAF50);
+    color: var(--primary, #4CAF50);
+    padding: 0.25rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  
+  .view-details-btn:hover {
+    background: var(--primary-10, #e8f5e8);
+  }
+  
+  .empty-state {
+    background: var(--surface-elevated, #ffffff);
+    border-radius: 8px;
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-secondary, #666);
+  }
+  
+  .btn {
+    padding: 0.5rem 1.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    border: none;
+    font-weight: 500;
+  }
+  
+  .btn-primary {
+    background: var(--primary, #4CAF50);
+    color: white;
+  }
+  
+  .btn-primary:hover {
+    background: var(--primary-dark, #43a047);
+  }
+  
+  .modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  
+  .modal.show {
+    display: flex;
+  }
+  
+  .modal-content {
+    background: white;
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 500px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  .close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #666;
+  }
+  
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  
+  .form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--text-primary, #333);
+  }
+  
+  .form-group input,
+  .form-group select {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    box-sizing: border-box;
+  }
+  
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
     margin-top: 2rem;
   }
   
-  .suggested-doctors h4 {
-    color: var(--text-primary);
-    margin-bottom: 1rem;
-    font-size: 1.2rem;
+  .btn-secondary {
+    background: #6c757d;
+    color: white;
   }
   
-  .suggested-tag {
-    display: inline-block;
-    background: var(--gradient-primary);
-    color: white;
-    padding: 0.25rem 0.75rem;
-    border-radius: 15px;
-    font-size: 0.8rem;
-    margin-right: 0.5rem;
-    margin-bottom: 0.5rem;
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+  
+  @media (max-width: 768px) {
+    .search-form {
+      grid-template-columns: 1fr;
+    }
+    
+    .form-row {
+      grid-template-columns: 1fr;
+    }
+    
+    .dashboard-container {
+      padding: 1rem;
+    }
   }
 `;
 
@@ -238,7 +420,7 @@ export default function PatientDashboard() {
     suggestedDoctors
   } = useContext(AppContext);
   
-  const [activeTab, setActiveTab] = useState('doctors');
+  const [activeTab, setActiveTab] = useState('appointments');
   const [form, setForm] = useState({ 
     doctorId: '', 
     date: '', 
@@ -248,19 +430,22 @@ export default function PatientDashboard() {
   });
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const [showBooking, setShowBooking] = useState(false);
+  const [searchFilters, setSearchFilters] = useState({
+    query: '',
+    location: '',
+    date: ''
+  });
   const navigate = useNavigate();
 
   const doctorList = useMemo(() => {
     if (!doctors) return [];
     
-    // Enhance doctors with their appointments for the current user
     return doctors.map(doctor => ({
       ...doctor,
-      appointments: getAppointmentsWithDoctor(doctor.id)
+      appointments: getAppointmentsWithDoctor ? getAppointmentsWithDoctor(doctor.id) : []
     }));
   }, [doctors, getAppointmentsWithDoctor]);
   
-  // Set current user's name in form if available
   useEffect(() => {
     if (currentUser?.name) {
       setForm(prev => ({
@@ -270,55 +455,25 @@ export default function PatientDashboard() {
     }
   }, [currentUser]);
 
-  function openBooking(doc) {
-    if (!doc.available) return;
-    setSelectedDoctor(doc);
-    setForm(f => ({ ...f, doctorId: String(doc.id) }));
-    setShowBooking(true);
-  }
-
-  // Search functionality for doctors
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filters, setFilters] = useState({
-    specialization: '',
-    availability: 'all',
-    rating: 0
-  });
-
-  // Filter doctors based on search and filters
-  const filteredDoctors = useMemo(() => {
-    if (!doctorList || doctorList.length === 0) return [];
-    
-    return doctorList.filter(doctor => {
-      const matchesSearch = doctor.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          doctor.specialization.toLowerCase().includes(searchTerm.toLowerCase());
-      
-      const matchesSpecialization = !filters.specialization || 
-                                  doctor.specialization.toLowerCase().includes(filters.specialization.toLowerCase());
-      
-      const matchesAvailability = filters.availability === 'all' || 
-                                (filters.availability === 'available' && doctor.available) ||
-                                (filters.availability === 'unavailable' && !doctor.available);
-      
-      const matchesRating = doctor.rating >= filters.rating;
-      
-      return matchesSearch && matchesSpecialization && matchesAvailability && matchesRating;
-    });
-  }, [doctorList, searchTerm, filters]);
-
-  // Handle booking an appointment
-  const handleBookAppointment = (doctor) => {
-    if (!doctor.available) return;
-    setSelectedDoctor(doctor);
-    setForm(prev => ({
-      ...prev,
-      doctorId: String(doctor.id),
-      date: new Date().toISOString().split('T')[0] // Today's date as default
-    }));
-    setShowBooking(true);
+  const formatDate = (dateString) => {
+    if (!dateString) return '';
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString(undefined, options);
   };
 
-  // Handle form submission for new appointment
+  const handleSearchChange = (e) => {
+    const { name, value } = e.target;
+    setSearchFilters(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+  
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    console.log('Search filters:', searchFilters);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.doctorId || !form.date || !form.time || !form.patientName) {
@@ -351,7 +506,6 @@ export default function PatientDashboard() {
     setShowBooking(false);
     alert('Appointment requested! A doctor will accept it soon.');
     
-    // Reset form
     setForm({
       ...form,
       date: '',
@@ -359,356 +513,301 @@ export default function PatientDashboard() {
       type: 'Consultation'
     });
     
-    // Switch to appointments tab
     setActiveTab('appointments');
   };
 
-  // Format date for display
-  const formatDate = (dateString) => {
-    const options = { year: 'numeric', month: 'long', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
+  const upcomingAppointments = appointments?.filter(a => 
+    (a.status === 'accepted' || a.status === 'pending') && 
+    new Date(a.date) >= new Date()
+  ) || [];
+
+  const completedAppointments = appointments?.filter(a => 
+    a.status === 'completed' || 
+    (a.status === 'accepted' && new Date(a.date) < new Date())
+  ) || [];
+
+  const pendingAppointments = appointments?.filter(a => a.status === 'pending') || [];
 
   return (
     <div className="patient-dashboard">
-      <style>
-        {`
-          .search-filters {
-            margin-bottom: 2rem;
-            background: var(--surface-elevated);
-{{ ... }}
-            padding: 1.5rem;
-            border-radius: 12px;
-            box-shadow: var(--shadow);
-          }
-          
-          .search-bar {
-            margin-bottom: 1.5rem;
-          }
-          
-          .search-bar input {
-            width: 100%;
-            padding: 0.75rem 1rem;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 1rem;
-            background: var(--surface);
-            color: var(--text-primary);
-          }
-          
-          .filter-options {
-            display: flex;
-            gap: 1rem;
-            flex-wrap: wrap;
-          }
-          
-          .filter-options select {
-            padding: 0.5rem 1rem;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
-            color: var(--text-primary);
-            cursor: pointer;
-          }
-          
-          .doctors-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1.5rem;
-            margin-top: 2rem;
-          }
-          
-          .no-results {
-            grid-column: 1 / -1;
-            text-align: center;
-            padding: 2rem;
-            color: var(--text-secondary);
-          }
-          
-          .tab-btn {
-            padding: 0.75rem 1.5rem;
-            border: none;
-            background: none;
-            cursor: pointer;
-            font-size: 1rem;
-            color: var(--text-secondary);
-            border-bottom: 3px solid transparent;
-            transition: all 0.2s ease;
-          }
-          
-          .tab-btn.active {
-            color: var(--primary);
-            border-bottom-color: var(--primary);
-            font-weight: 600;
-          }
-          
-          }
-          
-          ${styles}
-        </style>
-        <div className="dashboard-container">
-          <div className="search-section">
-            <h2 className="search-title">Find & Book Appointment</h2>
-            <form className="search-form" onSubmit={handleSearchSubmit}>
-              <div className="search-field">
-                <SearchIcon size={20} />
-                <input 
-                  type="text" 
-                  name="query"
-                  value={searchFilters.query}
-                  onChange={handleSearchChange}
-                  placeholder="Search by doctor, specialty, or condition" 
-                />
-              </div>
-              
-              <div className="search-field">
-                <MapPin size={20} />
-                <select 
-                  name="location"
-                  value={searchFilters.location}
-                  onChange={handleSearchChange}
-                >
-                  <option value="">All Locations</option>
-                  <option value="delhi">Delhi</option>
-                  <option value="mumbai">Mumbai</option>
-                  <option value="bangalore">Bangalore</option>
-                </select>
-                <ChevronDown size={16} style={{left: 'auto', right: '1rem'}} />
-              </div>
-              
-              <div className="search-field">
+      <style>{styles}</style>
+      
+      <div className="dashboard-container">
+        {/* Summary Cards */}
+        <div className="summary-cards">
+          <div className="summary-card primary">
+            <div className="card-header">
+              <div className="card-icon primary">
                 <Calendar size={20} />
-                <input 
-                  type="date" 
-                  name="date"
-                  value={searchFilters.date}
-                  onChange={handleSearchChange}
-                  min={new Date().toISOString().split('T')[0]}
-                />
               </div>
-              
-              <button type="submit" className="search-button">
-                <SearchIcon size={20} />
-                Search
-              </button>
-            </form>
+              <span className="card-subtitle">Upcoming Appointments</span>
+            </div>
+            <div className="card-value">{upcomingAppointments.length}</div>
+            {upcomingAppointments.length > 0 && (
+              <div className="card-subtitle">
+                Next: {formatDate(upcomingAppointments
+                  .sort((a, b) => new Date(a.date) - new Date(b.date))[0]?.date)}
+              </div>
+            )}
           </div>
+
+          <div className="summary-card success">
+            <div className="card-header">
+              <div className="card-icon success">
+                <CheckCircle size={20} />
+              </div>
+              <span className="card-subtitle">Completed Appointments</span>
+            </div>
+            <div className="card-value">{completedAppointments.length}</div>
+            {completedAppointments.length > 0 && (
+              <div className="card-subtitle">
+                Last: {formatDate(completedAppointments
+                  .sort((a, b) => new Date(b.date) - new Date(a.date))[0]?.date)}
+              </div>
+            )}
+          </div>
+
+          <div className="summary-card warning">
+            <div className="card-header">
+              <div className="card-icon warning">
+                <Clock size={20} />
+              </div>
+              <span className="card-subtitle">Pending Approval</span>
+            </div>
+            <div className="card-value">{pendingAppointments.length}</div>
+            <div className="card-subtitle">Waiting for doctor's confirmation</div>
+          </div>
+        </div>
+
+        {/* Search Section */}
+        <div className="search-section">
+          <h2 className="search-title">Find & Book Appointment</h2>
+          <form className="search-form" onSubmit={handleSearchSubmit}>
+            <div className="search-field">
+              <SearchIcon size={20} />
+              <input 
+                type="text" 
+                name="query"
+                value={searchFilters.query}
+                onChange={handleSearchChange}
+                placeholder="Search by doctor, specialty, or condition" 
+              />
+            </div>
+            
+            <div className="search-field">
+              <MapPin size={20} />
+              <select 
+                name="location"
+                value={searchFilters.location}
+                onChange={handleSearchChange}
+              >
+                <option value="">All Locations</option>
+                <option value="delhi">Delhi</option>
+                <option value="mumbai">Mumbai</option>
+                <option value="bangalore">Bangalore</option>
+              </select>
+            </div>
+            
+            <div className="search-field">
+              <Calendar size={20} />
+              <input 
+                type="date" 
+                name="date"
+                value={searchFilters.date}
+                onChange={handleSearchChange}
+                min={new Date().toISOString().split('T')[0]}
+              />
+            </div>
+            
+            <button type="submit" className="search-button">
+              <SearchIcon size={20} />
+              Search
+            </button>
+          </form>
+        </div>
+
+        {/* Main Dashboard */}
+        <div className="dashboard-section">
           <div className="dashboard-header">
             <div className="welcome-message">
               <h1>Welcome back, {currentUser?.name || 'Patient'}</h1>
               <p>Manage your health journey with AyurSutra</p>
-        </div>
-
-        <div className="dashboard-content">
-          <div className="dashboard-section">
-            <h2>Your Dashboard</h2>
-            
-            <div className="tabs">
-              <button 
-                className={`tab-btn ${activeTab === 'doctors' ? 'active' : ''}`}
-                onClick={() => setActiveTab('doctors')}
-              >
-                Find Doctors
-              </button>
-              <button 
-                className={`tab-btn ${activeTab === 'appointments' ? 'active' : ''}`}
-                onClick={() => setActiveTab('appointments')}
-              >
-                My Appointments
-              </button>
-              <button 
-                className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
-                onClick={() => setActiveTab('history')}
-              >
-                Medical History
-              </button>
             </div>
+          </div>
 
-            <div className="tab-content">
-              {activeTab === 'doctors' && (
-                <div className="doctors-tab">
-                  <div className="search-filters">
-                    <div className="search-bar">
-                      <input 
-                        type="text" 
-                        placeholder="Search by name or specialization..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                    </div>
-                    <div className="filter-options">
-                      <select 
-                        value={filters.specialization}
-                        onChange={(e) => setFilters({...filters, specialization: e.target.value})}
-                      >
-                        <option value="">All Specializations</option>
-                        <option value="Panchakarma">Panchakarma</option>
-                        <option value="Therapy">Therapy</option>
-                        <option value="Consultation">Consultation</option>
-                      </select>
-                      
-                      <select 
-                        value={filters.availability}
-                        onChange={(e) => setFilters({...filters, availability: e.target.value})}
-                      >
-                        <option value="all">All Doctors</option>
-                        <option value="available">Available Now</option>
-                      </select>
-                      
-                      <select 
-                        value={filters.rating}
-                        onChange={(e) => setFilters({...filters, rating: Number(e.target.value)})}
-                      >
-                        <option value="0">All Ratings</option>
-                        <option value="4">4+ Stars</option>
-                        <option value="4.5">4.5+ Stars</option>
-                      </select>
-                    </div>
-                  </div>
+          <div className="tabs">
+            <button 
+              className={`tab-btn ${activeTab === 'appointments' ? 'active' : ''}`}
+              onClick={() => setActiveTab('appointments')}
+            >
+              Appointments
+            </button>
+            <button 
+              className={`tab-btn ${activeTab === 'history' ? 'active' : ''}`}
+              onClick={() => setActiveTab('history')}
+            >
+              Medical History
+            </button>
+          </div>
+
+          <div className="tab-content">
+            {activeTab === 'appointments' && (
+              <div>
+                {/* Upcoming Appointments */}
+                <div style={{ marginBottom: '2.5rem' }}>
+                  <h3 style={{ 
+                    fontSize: '1.25rem',
+                    color: 'var(--text-primary, #333)',
+                    marginBottom: '1rem',
+                    paddingBottom: '0.5rem',
+                    borderBottom: '1px solid var(--border, #e0e0e0)'
+                  }}>
+                    Upcoming Appointments
+                  </h3>
                   
-                  <h3>Available Doctors</h3>
-                  <div className="doctors-grid">
-                    {filteredDoctors.length > 0 ? (
-                      filteredDoctors.map(doctor => (
-                        <DoctorCard 
-                          key={doctor.id} 
-                          doctor={doctor} 
-                          onBook={() => openBooking(doctor)}
-                        />
-                      ))
-                    ) : (
-                      <div className="no-results">
-                        <p>No doctors found matching your criteria.</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {activeTab === 'appointments' && (
-                <section className="dashboard-section">
-          <h2 className="section-title">My Appointments</h2>
-          
-          {appointments && appointments.length > 0 ? (
-            <div className="appointments-list">
-              {appointments
-                .filter(a => !form.patientName || a.patientName.toLowerCase() === form.patientName.toLowerCase())
-                .sort((a, b) => new Date(`${b.date}T${b.time}`) - new Date(`${a.date}T${a.time}`))
-                .map((appointment) => {
-                  const doctor = doctors.find(d => d.id === appointment.doctorId);
-                  return (
-                    <div key={appointment.id} className="appointment-card">
-                      <div className="appointment-info">
-                        <div className="appointment-header">
-                          <h4>{appointment.type}</h4>
-                          <span className={`appointment-status status-${appointment.status}`}>
-                            {appointment.status}
-                          </span>
-                        </div>
-                        <p className="appointment-doctor">
-                          <i className="fas fa-user-md"></i> {doctor ? doctor.name : 'Doctor'}
-                        </p>
-                        <p className="appointment-date">
-                          <i className="far fa-calendar-alt"></i> {formatDate(appointment.date)}
-                        </p>
-                        <p className="appointment-time">
-                          <i className="far fa-clock"></i> {appointment.time}
-                        </p>
-                        {appointment.notes && (
-                          <div className="appointment-notes">
-                            <p><strong>Notes:</strong> {appointment.notes}</p>
+                  {upcomingAppointments.length > 0 ? (
+                    <div className="appointments-grid">
+                      {upcomingAppointments
+                        .sort((a, b) => new Date(a.date) - new Date(b.date))
+                        .map(appointment => (
+                          <div key={appointment.id} className="appointment-card">
+                            <div className="appointment-header">
+                              <h4 className="appointment-title">{appointment.type}</h4>
+                              <span className={`appointment-status status-${appointment.status}`}>
+                                {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
+                              </span>
+                            </div>
+                            
+                            <div className="appointment-info">
+                              <Calendar size={16} />
+                              <span>{formatDate(appointment.date)}</span>
+                            </div>
+                            
+                            <div className="appointment-info">
+                              <Clock size={16} />
+                              <span>{appointment.time}</span>
+                            </div>
+                            
+                            <div className="appointment-footer">
+                              <span className="doctor-name">
+                                With Dr. {appointment.doctorName}
+                              </span>
+                              <button className="view-details-btn">
+                                View Details
+                              </button>
+                            </div>
                           </div>
-                        )}
-                        {appointment.prescription && (
-                          <div className="appointment-prescription">
-                            <p><strong>Prescription:</strong> {appointment.prescription}</p>
-                          </div>
-                        )}
-                      </div>
-                      <div className="appointment-actions">
-                        <button 
-                          className="btn btn-outline"
-                          onClick={() => {
-                            setSelectedDoctor(doctor);
-                            setShowBooking(true);
-                          }}
-                        >
-                          Reschedule
-                        </button>
-                        <button 
-                          className="btn btn-text"
-                          onClick={() => {
-                            // Cancel appointment logic
-                            if (window.confirm('Are you sure you want to cancel this appointment?')) {
-                              setAppointments(appointments.filter(a => a.id !== appointment.id));
-                            }
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                      ))}
                     </div>
-                  );
-                })}
-            </div>
-          ) : (
-            <div className="empty-state">
-              <p>You don't have any upcoming appointments.</p>
-              <button 
-                className="btn btn-primary"
-                onClick={() => setActiveTab('doctors')}
-              >
-                Book an Appointment
-              </button>
-            </div>
-          )}
-                </section>
-              )}
+                  ) : (
+                    <div className="empty-state">
+                      <p>No upcoming appointments scheduled.</p>
+                      <button 
+                        className="btn btn-primary"
+                        onClick={() => setShowBooking(true)}
+                        style={{ marginTop: '1rem' }}
+                      >
+                        Book an Appointment
+                      </button>
+                    </div>
+                  )}
+                </div>
+                
+                {/* Past Appointments */}
+                <div>
+                  <h3 style={{ 
+                    fontSize: '1.25rem',
+                    color: 'var(--text-primary, #333)',
+                    marginBottom: '1rem',
+                    paddingBottom: '0.5rem',
+                    borderBottom: '1px solid var(--border, #e0e0e0)'
+                  }}>
+                    Past Appointments
+                  </h3>
+                  
+                  {completedAppointments.length > 0 ? (
+                    <div className="appointments-grid">
+                      {completedAppointments
+                        .sort((a, b) => new Date(b.date) - new Date(a.date))
+                        .slice(0, 6)
+                        .map(appointment => (
+                          <div key={appointment.id} className="appointment-card" style={{opacity: '0.9'}}>
+                            <div className="appointment-header">
+                              <h4 className="appointment-title">{appointment.type}</h4>
+                              <span className="appointment-status status-completed">
+                                Completed
+                              </span>
+                            </div>
+                            
+                            <div className="appointment-info">
+                              <Calendar size={16} />
+                              <span>{formatDate(appointment.date)}</span>
+                            </div>
+                            
+                            <div className="appointment-footer">
+                              <span className="doctor-name">
+                                With Dr. {appointment.doctorName}
+                              </span>
+                              <button className="view-details-btn">
+                                View Details
+                              </button>
+                            </div>
+                            
+                            {appointment.prescription && (
+                              <div style={{
+                                marginTop: '0.75rem',
+                                padding: '0.75rem',
+                                background: 'var(--surface, #f8f9fa)',
+                                borderRadius: '8px',
+                                fontSize: '0.85rem'
+                              }}>
+                                <div style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.5rem',
+                                  marginBottom: '0.5rem',
+                                  color: 'var(--success, #28a745)'
+                                }}>
+                                  <FileText size={16} />
+                                  <span>Prescription Available</span>
+                                </div>
+                                <button 
+                                  style={{
+                                    background: 'var(--success, #28a745)',
+                                    color: 'white',
+                                    border: 'none',
+                                    padding: '0.25rem 0.75rem',
+                                    borderRadius: '4px',
+                                    fontSize: '0.8rem',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.25rem'
+                                  }}
+                                >
+                                  <Download size={14} />
+                                  Download
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-state">
+                      <p>No past appointments found.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-              {activeTab === 'suggested' && (
-                <div className="tab-content">
-                  <section className="dashboard-section">
-                    <h2 className="section-title">Suggested Doctors</h2>
-                    <p className="section-subtitle">Based on your medical history and preferences</p>
-                    
-                    {suggestedDoctors && suggestedDoctors.length > 0 ? (
-                      <div className="doctors-grid">
-                        {suggestedDoctors.map(doctor => (
-                          <DoctorCard 
-                            key={doctor.id} 
-                            doctor={doctor} 
-                            showHistory={true}
-                            onBookAppointment={handleBookAppointment}
-                            isSuggested={true}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="empty-state">
-                        <p>No doctor suggestions available. Complete your medical history for personalized recommendations.</p>
-                        <button 
-                          className="btn btn-primary"
-                          onClick={() => setActiveTab('medical-history')}
-                        >
-                          Update Medical History
-                        </button>
-                      </div>
-                    )}
-                  </section>
-                </div>
-              )}
-              
-              {activeTab === 'history' && (
-                <div className="tab-content">
-                  <section className="dashboard-section">
-                    <MedicalHistory 
-                      medicalHistory={medicalHistory}
-                      setMedicalHistory={setMedicalHistory}
-                    />
-                  </section>
-                </div>
-              )}
-            </div>
+            {activeTab === 'history' && (
+              <MedicalHistory 
+                medicalHistory={medicalHistory}
+                setMedicalHistory={setMedicalHistory}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -735,7 +834,7 @@ export default function PatientDashboard() {
               <select 
                 value={form.doctorId} 
                 onChange={(e) => {
-                  const doc = doctors.find(d => d.id === Number(e.target.value));
+                  const doc = doctors?.find(d => d.id === Number(e.target.value));
                   setSelectedDoctor(doc || null);
                   setForm({ ...form, doctorId: e.target.value });
                 }} 
